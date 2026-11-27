@@ -14,7 +14,7 @@ const now=()=>Date.now(),log=m=>fs.appendFileSync(path.join(D,'events.log'),new 
 let SOLUSD=0;async function solpx(){try{const r=await fetch('https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT');SOLUSD=+(await r.json()).price}catch(e){}}
 
 // ---------- market state ----------
-const T=new Map(),W=new Map(),HOT=[];let DEV=new Map();try{DEV=new Map(JSON.parse(fs.readFileSync(path.join(D,'dev.json'))))}catch(e){}
+const T=new Map(),W=new Map(),HOT=[],LASTCOPY=new Map();let DEV=new Map();try{DEV=new Map(JSON.parse(fs.readFileSync(path.join(D,'dev.json'))))}catch(e){}
 let smart=[],smartRank=new Map(),tip=0,minuteTrades=[],curMinute=0,curCount=0;
 const stats={tx:0,dup:0,trades:0,creates:0,completes:0,reconnects:0,blindMs:0,start:now(),failsSlip:0,failsLand:0,fills:0};
 function onCreate(mint,name,sym,user,slot){T.set(mint,{mint,name,sym,dev:user,t0:now(),slot0:slot,devBuy:0,devTok0:0,vSol:30e9,vTok:1073e12,realSol:0,p0:30e9/1073e12,price:30e9/1073e12,peak:30e9/1073e12,
@@ -57,7 +57,7 @@ const SPACE={sniper:{dev:[[0,0.5],[0,1],[0.5,1],[0.5,2],[1,3],[2,5],[3,1e9],[0,1
   bigbuy:{th:[1,2,3,5,10,20,50]},dumpbounce:{th:[1,2,5,10,20]},graduation:{th:[30,40,50,60,70,75,80,83]},dip:{pk:[1.5,2,3,5,8],dd:[0.3,0.4,0.5,0.6,0.75,0.85]},
   narrative:{hot:[30,60]},topvol:{N:[1,2,3,5],w:[30,60,120,300]},session:{s:['asia','eu','us','late'],buyers:[5,8,12,16]},meta:{K:[1,3,5,10],lb:[30,60]},
   serial_dev:{mode:['grad','hit'],min:[1,2,3]},antirug:{buyers:[5,8,15,30],conc:[0.15,0.2,0.25,0.35],age:[3,5,15,30],nb:[0,1]},holder_growth:{u60:[5,10,20,40],h:[10,20,50],age:[5,15,60]},
-  dev_holding:{frac:[0.5,0.9,1],buyers:[5,10,20],age:[5,15,60]},regime_mom:{buyers:[5,8,12],age:[10,30],hi:[0,1]},smart_exit:{need:[2,3],win:[120,600],K:[10,30]}};
+  dev_holding:{frac:[0.5,0.9,1],buyers:[5,10,20],age:[5,15,60]},regime_mom:{buyers:[5,8,12],age:[10,30],hi:[0,1]},smart_exit:{need:[2,3],win:[120,600],K:[10,30]},narrative2:{hotMin:[30,60,120],confirm:[3,5,10],age:[30,60],first:[0,1]},grad15:{th:[10,15,20],holders:[15,25,40],top10:[0.25,0.3,0.35]}};
 const XSPACE={tp:[0,1.2,1.3,1.5,2,3,5,10],sl:[0.1,0.15,0.2,0.25,0.3,0.4,0.5],trail:[0,0.1,0.15,0.2,0.25,0.3,0.4],hold:[15,30,60,120,300,600,1800,3600]};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function nb(list,v){const s=JSON.stringify(v),i=list.findIndex(x=>JSON.stringify(x)==s);if(i<0||Math.random()<0.15)return pick(list);return list[Math.max(0,Math.min(list.length-1,i+(Math.random()<0.5?-1:1)))]}
@@ -97,7 +97,7 @@ function processQueue(){for(let i=QUEUE.length-1;i>=0;i--){const q=QUEUE[i];if(t
     if(eq(B)*SOLUSD<SIZE_USD*0.6&&!Object.keys(B.pos).length)B.dead=true}}}
 function checkExit(B,mint){const p=B.pos[mint],t=T.get(mint);if(!p||!t||p.exiting)return;const r=t.price/p.entryP;p.peak=Math.max(p.peak,t.price);const X=B.X;
   if(r<=1-X.sl)return exit(B,mint,'sl');if(X.tp&&r>=X.tp)return exit(B,mint,'tp');if(X.trail&&r>1.1&&t.price<=p.peak*(1-X.trail))return exit(B,mint,'trail');
-  if(X.grad&&t.complete)return exit(B,mint,'grad');if((now()-p.t)/1e3>=X.hold)return exit(B,mint,'time')}
+  if(X.grad&&t.complete)return exit(B,mint,'grad');if(X.sellSol&&t.realSol/1e9>=X.sellSol)return exit(B,mint,'sellSol');if((now()-p.t)/1e3>=X.hold)return exit(B,mint,'time')}
 
 // ---------- signals (v2 logic kept identical for v2 families) ----------
 function onTx(slot,evs){const creates=evs.filter(e=>e.k=='c');for(const c of creates)onCreate(c.mint,c.name,c.sym,c.user,slot);
@@ -116,6 +116,8 @@ function onTx(slot,evs){const creates=evs.filter(e=>e.k=='c');for(const c of cre
   for(const c of creates){const t=T.get(c.mint),d=DEV.get(t.dev),hw=new Set();for(const h of HOT)if(now()-h.t<2*36e5)h.w.forEach(w=>hw.add(w+'|'+h.sol));const tw=words(t.name+' '+t.sym);
     for(const B of FAM.sniper||[]){const P=B.P;if(t.devBuy>=P.dev[0]&&t.devBuy<P.dev[1]&&(!P.noBundle||t.bundled==0))want(B,t.mint,'snipe')}
     for(const B of FAM.serial_dev||[])if(d&&d.l>1&&(B.P.mode=='grad'?d.g:d.h)>=B.P.min)want(B,t.mint,'serialdev');
+    {const fresh=[];for(const h of HOT)if(now()-h.t<2*36e5&&h.w.some(w=>tw.includes(w)))fresh.push(now()-h.t);t.narrAge=fresh.length?Math.min(...fresh)/6e4:null;
+      t.firstCopy=true;for(const w of tw){const lc=LASTCOPY.get(w);if(lc&&now()-lc<6e5)t.firstCopy=false;LASTCOPY.set(w,now())}}
     for(const B of FAM.narrative||[])if(tw.some(w=>hw.has(w+'|'+B.P.hot)||(B.P.hot==30&&hw.has(w+'|60'))||hw.has(w+'|85')))want(B,t.mint,'narr')}}
 function signals(t,e){const age=(now()-t.t0)/6e4,c={},W30=()=>c.w30??=win(t,30),F=k=>FAM[k]||[];
   if(e.buy){for(const B of F('momentum')){const P=B.P;if(age<=P.age){const w=W30();if(w.u>=P.buyers&&w.bv>w.sv&&(!P.flow||w.bv>=P.flow*w.sv)&&!t.devSold)want(B,t.mint,'mom')}}
@@ -129,6 +131,8 @@ function signals(t,e){const age=(now()-t.t0)/6e4,c={},W30=()=>c.w30??=win(t,30),
     if(age<=60)for(const B of F('holder_growth')){const P=B.P;if(age<=P.age){c.w60??=win(t,60);if(c.w60.u>=P.u60&&c.w60.bv>c.w60.sv&&holders(t)>=P.h)want(B,t.mint,'holders')}}
     if(age<=60&&t.devTok0>0)for(const B of F('dev_holding')){const P=B.P,dh=(t.hold.get(t.dev)||0)/t.devTok0;if(age<=P.age&&dh>=P.frac*0.999){const w=W30();if(w.u>=P.buyers&&w.bv>w.sv)want(B,t.mint,'devhold')}}
     const hi=activityHigh();for(const B of F('regime_mom')){const P=B.P;if(age<=P.age&&(P.hi?hi:!hi)){const w=W30();if(w.u>=P.buyers&&w.bv>1.5*w.sv&&!t.devSold)want(B,t.mint,'regime')}}}
+  if(e.buy&&t.narrAge!=null&&!t.devSold){const ageS=age*60;for(const B of F('narrative2')){const P=B.P;if(t.narrAge<=P.hotMin&&ageS<=P.age&&(!P.first||t.firstCopy)&&t.buyers.size>=P.confirm)want(B,t.mint,'narr2')}}
+  if(e.buy&&!t.complete){const rs=t.realSol/1e9;for(const B of F('grad15')){const P=B.P;if(rs>=P.th&&rs<P.th+5&&!B.cool[t.mint]&&holders(t)>=P.holders&&top10supply(t)<=P.top10)want(B,t.mint,'grad15')}}
   else if(e.user!=t.dev&&age<120){for(const B of F('dumpbounce'))if(e.sol>=B.P.th&&!t.devSold){const w=W30();if(w.u>=5)setTimeout(()=>want(B,t.mint,'bounce'),3000)}}
   if(age<60){c.a??=win(t,10);if(c.a.n>=5){c.b??=win(t,60);for(const B of F('volaccel'))if(c.a.n>=B.P.n&&c.a.n>=B.P.m*(c.b.n-c.a.n)/5&&c.a.bv>c.a.sv)want(B,t.mint,'vacc')}}
   if(t.nTr>=10)for(const B of F('random'))if(Math.random()<B.P.p)want(B,t.mint,'rnd')}
@@ -229,7 +233,9 @@ function restore(){if(!fs.existsSync(SF))return false;try{const s=JSON.parse(fs.
   for(let i=0;i<40;i++){const P={need:pick([2,3,4]),win:pick([60,120,300,600,1200]),K:pick([5,10,20,30])};addBot(mutate({fam:'consensus',P,X:{...EX[pick(ALL8)]}}),{gen:0})}
   for(let i=0;i<16;i++)addBot(freshSpec('smart_exit'),{gen:0});
   for(let r=0;r<100;r++)addBot({fam:'random',P:{p:[0.001,0.003,0.01][r%3]},X:EX[ALL8[r%8]]},{name:`random${r}_${ALL8[r%8]}`});
-  log(`boot: ${BOTS.length} bots, v2 winners frozen ${kept}, v2 losers mutated ${mut} | `+JSON.stringify(Object.fromEntries(Object.entries(FAM).map(([k,v])=>[k,v.length]))));save()}
+  /*placeholder*/log(`boot: ${BOTS.length} bots, v2 winners frozen ${kept}, v2 losers mutated ${mut} | `+JSON.stringify(Object.fromEntries(Object.entries(FAM).map(([k,v])=>[k,v.length]))));save()}
+  {const NX=[{tp:5,sl:0.5,hold:1800},{tp:10,sl:0.5,hold:1800},{tp:1.3,sl:0.2,hold:30},{tp:3,sl:0.3,hold:120},{tp:2,sl:0.25,hold:300,trail:0.25}],GX=[{sellSol:60,sl:0.3,hold:3600},{sellSol:85,grad:1,sl:0.3,hold:3600},{tp:1.5,sl:0.3,hold:600},{trail:0.25,sl:0.3,hold:1800},{sellSol:40,sl:0.25,hold:1800}];
+   for(const [fam,XS] of [['narrative2',NX],['grad15',GX]])if(!(FAM[fam]||[]).length){for(let i=0;i<30;i++){const P={};for(const [k,v] of Object.entries(SPACE[fam]))P[k]=pick(v);addBot({fam,P,X:{...XS[i%XS.length]}},{gen:0})}log(`added enhanced family ${fam}: 30 bots`)}}
   RPCS.forEach((_,i)=>setTimeout(()=>connect(i),i*1500));setInterval(solpx,60e3);setInterval(processQueue,200);
   setInterval(()=>{for(const B of BOTS)for(const m in B.pos)checkExit(B,m)},1000);setInterval(rankSmart,60e3);setInterval(topvolTick,15e3);setInterval(snapTick,60e3);setInterval(report,15e3);
   setInterval(()=>{if(now()-lastEvolve>=36e5){lastEvolve=now();evolve()}},6e4);setInterval(save,6e4);

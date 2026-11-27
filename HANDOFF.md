@@ -37,6 +37,8 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 | mb-pumpevo | miner/evoloop.sh | evolving rule researcher every 2 h (library + forward test) |
 | mb-gapscan | arb/gapscan.js | live cross-exchange price-gap scanner |
 | mb-cexdex | arb/cexdex.js | Binance<->Solana DEX (Jupiter) arbitrage listener |
+| mb-minerlive | miner/minerlive.js | mined Binance rules live paper (+ hedged) |
+| mb-fundlive | arb/fundlive.js | funding-gap arbitrage live paper |
 | mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
 
 ## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
@@ -109,6 +111,12 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - gapscan.js (pm2 mb-gapscan): live best bid/ask on Binance, Bybit, OKX, Gate, MEXC, KuCoin, Bitget every 10 s; logs gaps net of both taker fees >0.2% (<20%) + duration + top-of-book $ -> arb/gaps.csv, arb/gapscan.txt (Telegram 🔀 Arbitrage). First 20 min: ~970 gaps, but top-of-book only ~$40-230 per gap; biggest (MANTRA, INIT) likely withdrawal/migration issues. Its "$ per day" column is an upper bound, not achievable. Needs inventory on several exchanges.
 - cexdex.js (pm2 mb-cexdex): CEX<->DEX listener. Binance spot+perp bookTicker PUSHED via websocket; on any >0.3% Binance move (and every 90 s) pulls REAL executable Jupiter quotes (USDC<->token, $500; re-check $2000 if gap>0.3%). Net of Binance fee 0.1% (perp 0.05%), Jupiter route fees+impact, Solana tx. ~33 tokens (known mints for SOL, JUP, BONK, WIF, JTO, RAY, TRUMP, PENGU, W, POPCAT, BOME, PNUT, GOAT, MOODENG, ORCA, HNT, PYTH, RENDER + Jupiter-verified search). First results: majors -0.01..-0.46% (no gap after costs = pros keep it tight); only wrapped XMR showed +0.3..0.46% that held at $2000 (likely hard to redeem/bridge). Logs arb/cexdex.csv, report arb/cexdex.txt, Telegram 🔀. Speed: limited by Jupiter free rate (~1 quote/s); faster = subscribe to pool accounts (Raydium/Orca/Meteora) via accountSubscribe and price locally.
 - Old losing bots stopped 2026-11-27: mb-5m, mb-1h, mb-dex, mb-smc, mb-pump750, mb2-btc4h, mb2-meme4h.
+
+## 6i. ENHANCED LOOKALIKES of what looked profitable (added 2026-11-27 23:16 UTC)
+- arena3 family narrative2 (30 bots): only FRESH hot words (hot within 30/60/120 min), optional first-copy-only (no other coin with that word in last 10 min), wait for 3/5/10 real buyers within first 30/60 s, lottery-style exits (tp 5-10x / sl 50%, or tp1.3/sl20% 30 s). Analysis: old narrative profit = lottery (90% small time-exit losses -2.6%, few TP hits FARM/NF/WINTER/LAZARUS).
+- arena3 family grad15 (30 bots): buy when raised crosses 10/15/20 SOL AND holders>=15/25/40 AND top10<=25/30/35%; exits sell at 40/60/85 SOL raised (new X.sellSol), graduation, tp/sl, trail. From the ML rule (+6.5%/coin) and ALWAYS-YES at 15 SOL (+3%).
+- miner/minerlive.js (pm2 mb-minerlive): mined Binance rules R1-R3 live paper, hold 24h, plus HEDGED versions (long coin + short BTC). Rules only fire when BTC > EMA200 (currently bear -> waiting).
+- arb/fundlive.js (pm2 mb-fundlive): live paper funding-gap, current rates hourly from Binance/Bybit/Hyperliquid, top 5 spreads, spreads >2.4%/day SKIPPED (delisting/squeeze danger, e.g. ACE 46%/day, BLUR 26%/day). Telegram: 🏆 shows minerlive, 🔀 shows fundlive.
 
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
