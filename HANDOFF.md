@@ -31,7 +31,8 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 | mb-5m / mb-1h | live-*/bot.js | first Binance meme-coin bots (v1) |
 | mb-dex | dex/dex.js | DexScreener polling paper bot (old, superseded by arena3) |
 | mb-smc | smc.js live | ICT/SMC/SK mechanical strategies paper (backtest: no edge) |
-| mb-tg | tg/tgbot.js | Telegram button panel (needs TG_TOKEN) |
+| mb-tg | tg/tgbot.js | Telegram button panel @memeccvpsbot (first /start = owner) |
+| mb-gradml | ml/loop.sh | hourly graduation-ML walk-forward report |
 | mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
 
 ## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
@@ -70,6 +71,12 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - => The money is not lost between 0.4 s and 4 s; it is captured INSIDE the launch block by whoever is ordered first = the creator's own bundle (Solana has no public mempool; outsiders cannot see the create before it executes). Free speed tools (Jito ShredStream with approval, direct send) get you at best "last in launch block" which still loses. Matches Bitquery: creator bundles made >=18x what snipers made.
 - Being the creator who bundle-buys and sells to followers = profiting from buyers' losses (pump-and-dump). Owner was told this will not be built.
 - Re-run on more data: `node pump3/latency.js 73` (needs pump3/rec/*.gz). Sample was small (72 launches).
+
+## 6c. GRADUATION ML (ml/gradml.js, pm2 mb-gradml hourly -> ml/gradml_15.txt, ml/gradml_30.txt)
+- Decision point: coin first reaches 15 (or 30) SOL raised. Features known at that moment only (holders, top10, dev hold/sold, bundles, 60s flow, buyers, speed, creator history...).
+- Outcome = REAL trade: buy $10 2 slots later with costs, sell at graduation(-3%) / -40% / 60 min.
+- Models: ALWAYS YES, ALWAYS NO, RANDOM 50%, simple rule, logistic x2, tree x2, forest x2, kNN, naive Bayes. Walk-forward 6 time blocks; threshold chosen on train only. Owner asked for many models + dumb baselines.
+- First run (70 coins, 3 grads): ALWAYS YES -32%/coin; no model significant. Needs days of data.
 
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
