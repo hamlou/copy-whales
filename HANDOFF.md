@@ -35,6 +35,7 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 | mb-gradml | ml/loop.sh | hourly graduation-ML walk-forward report |
 | mb-pumpminer | miner/loop.sh | pump.fun combo-rule miner every 3 h |
 | mb-pumpevo | miner/evoloop.sh | evolving rule researcher every 2 h (library + forward test) |
+| mb-gapscan | arb/gapscan.js | live cross-exchange price-gap scanner |
 | mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
 
 ## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
@@ -101,6 +102,11 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - Admission: beat the best rule evolved on SHUFFLED outcomes (luck bar), fitness>=2, positive on newest-20% holdout. Library persists; next run seeds from it (gets smarter).
 - Honest status uses ONLY coins created after the rule was found: promising (>=20 future coins, avg>0), TRUSTED (>=60, t>=2), dead.
 - First run 360 coins: luck bar 1.92, 0 admitted. Baseline buy every coin at 60s hold 1m = -6.9%.
+
+## 6h. ARBITRAGE (arb/)
+- fundgap.js: cross-exchange FUNDING gap, 80 coins on Binance+Bybit+Hyperliquid perps, 1 year, delta-neutral (short high-funding perp, long low-funding perp), 4 taker legs + slippage. Base (top 5, 3-day lookback): +5.6%/yr, max DD 7.8%, Sharpe ~5.5; 2x leverage: +11.4%/yr, DD 15%. Smooth (~1%/month) but small; Nov-2026 month +12% looks like an outlier. Entry price gaps between exchanges not modeled.
+- gapscan.js (pm2 mb-gapscan): live best bid/ask on Binance, Bybit, OKX, Gate, MEXC, KuCoin, Bitget every 10 s; logs gaps net of both taker fees >0.2% (<20%) + duration + top-of-book $ -> arb/gaps.csv, arb/gapscan.txt (Telegram 🔀 Arbitrage). First 20 min: ~970 gaps, but top-of-book only ~$40-230 per gap; biggest (MANTRA, INIT) likely withdrawal/migration issues. Its "$ per day" column is an upper bound, not achievable. Needs inventory on several exchanges.
+- Old losing bots stopped 2026-11-27: mb-5m, mb-1h, mb-dex, mb-smc, mb-pump750, mb2-btc4h, mb2-meme4h.
 
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.

@@ -12,7 +12,7 @@ const MENU={inline_keyboard:[
   [{text:'⚖️ Judge (pump v3)',callback_data:'judge3'},{text:'🎰 Pump arena v3',callback_data:'arena3'}],
   [{text:'⚖️ Judge (post-grad)',callback_data:'judgepg'},{text:'🎓 Post-grad arena',callback_data:'pg'}],
   [{text:'🏆 Champion 4h trend',callback_data:'champ'},{text:'📈 Binance bots',callback_data:'binance'}],
-  [{text:'🧠 ICT/SMC/SK',callback_data:'smc'},{text:'🧪 Pump v2 (cheap model)',callback_data:'v2'}],
+  [{text:'🧠 ICT/SMC/SK',callback_data:'smc'},{text:'🔀 Arbitrage',callback_data:'arb'}],
   [{text:'💹 Last trades',callback_data:'trades'},{text:'🛡 Safety filters',callback_data:'safety'}],
   [{text:'🖥 Server status',callback_data:'status'},{text:'🔄 Restart a bot',callback_data:'restartmenu'}],
   [{text:(ALERTS?'🔔 Alerts ON':'🔕 Alerts OFF'),callback_data:'alerts'},{text:'📄 Handoff notes',callback_data:'handoff'},{text:'🤖 ML graduation',callback_data:'ml'}]]};
@@ -23,7 +23,7 @@ function status(){const p=pm2().filter(x=>x.name.startsWith('mb'));const mem=cp.
 function view(k){switch(k){
   case'judge3':return rd('pump3/judge.txt');case'arena3':return rd('pump3/arena.txt',40);case'judgepg':return rd('postgrad/judge.txt');case'pg':return rd('postgrad/pg_arena.txt');
   case'champ':return rd('champion_summary.txt');case'binance':return ['live-5m/summary.txt','live-1h/summary.txt','live2-btc-4h/summary.txt','live2-meme-4h/summary.txt'].map(p=>rd(p,9)).join('\n\n');
-  case'smc':return rd('smc_summary.txt',14);case'v2':return rd('pump2/arena.txt',22);
+  case'smc':return rd('smc_summary.txt',14);case'v2':return rd('pump2/arena.txt',22);case'arb':return rd('arb/gapscan.txt',26)+'\n\n'+rd('arb/fundgap.txt',16);
   case'trades':return 'PUMP v3 (ret%, pnl$)\n'+tail('pump3/trades2.csv',12).split('\n').map(l=>{const x=l.split(',');return `${x[0]?.slice(11,19)} ${x[4]?.padEnd(12)} ${x[7]?.slice(0,8).padEnd(8)} ${x[8]?.padEnd(6)} ${x[9]}% $${x[10]}`}).join('\n')+'\n\nPOST-GRAD\n'+tail('postgrad/trades2.csv',8).split('\n').map(l=>{const x=l.split(',');return `${x[0]?.slice(5,16)} ${x[4]?.padEnd(11)} ${x[7]?.slice(0,8).padEnd(8)} ${x[8]?.padEnd(6)} ${x[9]}% $${x[10]}`}).join('\n');
   case'safety':{const a=rd('pump3/arena.txt',4).split('\n').find(l=>l.includes('blocked'))||'';const j=rd('pump3/judge.txt');return a.split('|')[0]+'\n\n'+(j.split('SAFETY FILTER TEST')[1]?'SAFETY FILTER TEST'+j.split('SAFETY FILTER TEST')[1]:'judge not ready')}
   case'ml':return rd('miner/pumpevo.txt',30)+'\n\n'+rd('miner/pumpminer.txt',3)+'\n\n'+rd('ml/gradml_15.txt',20)+'\n\n'+rd('ml/gradml_30.txt',18);case'status':return status();case'handoff':return rd('HANDOFF.md').slice(0,3700)+'\n...(full file: /root/memebot/HANDOFF.md)';default:return'?'}}
