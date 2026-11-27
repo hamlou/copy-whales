@@ -84,6 +84,12 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - Best: short 14 days after listing, hold 30 d, take profit at -50%, NO stop: +8.9%/coin, 95% CI [+0.8, +17.2], 67% win, worst -100% (a coin doubling wipes the position). $1000 over 100 listings -> ~$1089.
 - BUT: 1st half of history -0.9%, 2nd half +18.7% (edge appeared in the 2025-26 bear market). Shorting at a RANDOM day 15-60 after listing did even better (+14.1%) -> it is "new listings drift down in a bear market", not special post-hype timing. Long mirror: -1.8%. Stops hurt (squeezes stop you out before the fall). Not proven; regime-dependent; best-of-96.
 
+## 6e. COMBO MINER (miner/miner.js -> miner/miner.txt on VPS) — our own "X+Y+Z+K" rules
+- 16 Binance coins, 4h bars 2018-2026, 40 conditions, all combos of 1-3 + beam to 4, long/short, holds 12h/24h/72h, 0.1%/side. Discovery 2018-23 (t>=4.5), validation 2024, pure final exam 2025-26 (selection uses 2018-2024 only). Stats clustered per market moment (signals fire on many coins at once). Scrambled-return null finds 0 rules.
+- PURE final exam: 12h holds: 39% of chosen rules positive, avg -0.07%/trade (fail). 24h holds: 86% positive, avg +0.43%/trade, +0.99% vs buy-anything. 72h: 48% positive, +1.41% vs buy-anything.
+- Surviving theme = momentum in a BTC bull regime (coin above EMA50/200, RSI>70 or 4h up >3%, BTC > EMA200), hold 24h. Best 24h rules ~ +1.1%/trade in 2025-26 but per-moment t only ~1. They pick BETTER coins than average (relative edge ~+1%), absolute profit small in the 2025-26 bear market.
+- Next idea: hedged version (long signal coin + short BTC/basket same size) to keep the relative edge; needs its own backtest. An earlier "crash bounce" winner disappeared once selection stopped peeking at 2025-26 (lesson: never use the final-exam period to choose).
+
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
 2. Check SAFETY FILTER TEST: if filtered randoms beat unfiltered (t>2), the filter works; if `bundle` blocks good coins, loosen it (currently blocks a lot).
