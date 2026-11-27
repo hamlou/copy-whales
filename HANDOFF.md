@@ -1,0 +1,81 @@
+# MEMEBOT — HANDOFF (for Cursor / any AI continuing this work)
+
+Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription ended.
+**Everything is PAPER trading (fake money). No real money, no wallet, no private keys exist anywhere in this project.**
+
+## 0. Rules from the owner (follow them)
+- Paper first. Real money only after strategies are TRUSTED by the judge (section 5), then a tiny real test ($20–50) to compare real vs paper.
+- In real trading run only a FEW bots (many bots on the same coin move price against each other).
+- Results must be measured per COIN / per SIGNAL, never per bot (hundreds of near-identical bots take the same trade).
+- Always compare against random bots. A strategy must win in several separate time windows before it is trusted.
+- No freezing of "winners" (it was removed: with ~800 bots, ~40 beat luck every hour by chance).
+- Never touch the owner's other projects on the VPS (tfc-api, tfc-api-next, anything TFC/Kenshido).
+- The owner likes answers framed as "if you invest $1000 → you get $X", short and honest.
+
+## 1. Where things are
+- **VPS**: Contabo `root@62.171.159.136` (SSH key auth from owner's PC). Code + data in `/root/memebot/`. Process manager: **pm2** (`pm2 ls`, `pm2 logs <name>`, `pm2 restart <name>`). pm2 systemd startup is enabled → survives reboot.
+- SSH note: sshd drops rapid repeated connections — retry after ~15 s, use one connection per batch of commands.
+- **Local copy of code**: `C:\Users\hp\memebot\` on the owner's Windows PC (same files; VPS has the data).
+- Secrets (never print/commit): Helius free API key in `/root/memebot/pump3/.env` (`HELIUS_KEY=`), Telegram token in `/root/memebot/tg/.env` (`TG_TOKEN=`).
+
+## 2. Running processes (pm2 names)
+| pm2 name | file | what |
+|---|---|---|
+| mb-arena3 | pump3/arena3.js | **Main pump.fun paper arena v3 (realistic costs), ~870 bots** |
+| mb-judge-v3 | judge.js | stats judge for arena3 → `pump3/judge.txt` (1 h windows) |
+| mb-postgrad | postgrad/postgrad.js | **Post-graduation (PumpSwap) arena, holds hours–days, 64 bots** |
+| mb-judge-pg | judge.js | judge for postgrad → `postgrad/judge.txt` (6 h windows) |
+| mb-pump750 | pump2/pumpbots2.js | arena v2 (cheap cost model, $2 trades) — comparison only, NOT realistic, no persistence |
+| mb-champion | champion.js | Binance 4h trend-following paper books (best long-term backtest) |
+| mb2-btc4h / mb2-meme4h | bt2.js live | v2 engine live (long/short, regime filter) |
+| mb-5m / mb-1h | live-*/bot.js | first Binance meme-coin bots (v1) |
+| mb-dex | dex/dex.js | DexScreener polling paper bot (old, superseded by arena3) |
+| mb-smc | smc.js live | ICT/SMC/SK mechanical strategies paper (backtest: no edge) |
+| mb-tg | tg/tgbot.js | Telegram button panel (needs TG_TOKEN) |
+| mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
+
+## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
+- **Data**: free Solana public RPC websocket `wss://api.mainnet-beta.solana.com`, `logsSubscribe` mentions pump program `6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P`, commitment `processed`. 2 redundant sockets, dedupe by signature. Helius free key = hot standby only (opens when both public sockets are down; daily budget 30k msgs; free plan drops full stream after seconds).
+- Only free WS that supports logsSubscribe: api.mainnet-beta (publicnode/drpc/ankr/blast/getblock fail or need paid plan). Feed lag ≈ 1 slot.
+- **Decoding** Anchor events from `Program data:` lines: TradeEvent (mint 8..40, sol 40, token 48, isBuy 56, user 57..89, vSol 97, vTok 105, realSol 113), CreateEvent (name, symbol, uri strings, then mint, bonding curve, user), CompleteEvent (mint 40..72).
+- ⚠️ **CRITICAL BUG FOUND & FIXED (12:06 UTC 2026-11-27)**: ~48% of decoded TradeEvents were FAKE: (a) other programs emit an event with the same name/discriminator inside the same tx; (b) pump.fun now has non-SOL quote-mint curves (SellV2/SellV3, GetFeesWithQuoteMint) whose "vSol" is another unit. Fixes: track the program invoke stack (`Program X invoke [n]` / `success`) and only accept `Program data` while the top frame is the pump program; accept TradeEvent only if `vSol - realSol == 30 SOL` (±0.1). All results before the fix are contaminated (archived as `trades_contaminated.csv`, `rec_contaminated/`). **Always sanity-check top trades for impossible gains.**
+- **Execution model (realistic)**: decision at event → order lands `tip + 1` slot (fast lane: snipers/serial_dev/narrative) or `tip + 2` (normal); filled at curve state after ALL trades in the landing slot (we are last = conservative). Slippage tolerance 30% fast / 15% normal → fail but pay base+priority. 4% random landing failure. Costs per tx: base 0.000005 + priority 0.0003/0.0001 + Jito tip 0.001/0.0001 SOL. Pump.fun fee 1.25% per side (0.95 protocol + 0.30 creator, flat since May 2025). ATA rent 0.00203928 SOL locked per coin, refunded on sell. Graduated-coin sell haircut 3%. $100 bankroll per bot, $10 per trade, max 3 open.
+- **Families**: sniper, serial_dev, antirug, momentum, volaccel, whale_copy, consensus, smart_exit, bigbuy, dumpbounce, graduation, dip, narrative, topvol, session, meta, holder_growth, dev_holding, regime_mom, random (100; odd-index randoms use the safety filter = A/B test).
+- **Safety filters** (`risky(t)`, applied to all non-random bots): rugdev (creator dumped ≥90% within 10 min on a previous coin), bundle (≥3 non-dev buys in launch slot), devbag (>15% supply), dumpers (wallets that buy in first 60 s and dump within 5 min ≥3 times: ≥3 such holders or >15% supply), top10 >60% supply. Judge measures whether the filter helps.
+- **Evolution** hourly: only bots that are statistically bad (≥20 coins, per-coin t < −2) or dead get replaced by mutations of family elites. Random bots never change.
+- **Persistence**: `pump3/state.json` every 60 s + on SIGINT/SIGTERM (pm2 kill-timeout 15 s), restored on boot. One-time money reset: create file `pump3/RESET_MONEY` then restart (keeps strategies).
+- **Recording for ML**: every validated event → `pump3/rec/YYYY-MM-DDTHH.jsonl.gz` (lines: `[ts, slot, events[]]`). Graduations → `pump3/grads.jsonl`.
+- Trade log: `pump3/trades2.csv` = `time,entry,mint,bot,family,safe,risk,token,why,ret%,pnl$,holdSec`.
+
+## 4. Post-graduation arena (postgrad/postgrad.js)
+- Universe = every graduation seen by arena3 (unbiased, includes dead coins), tracked 72 h. Prices from DexScreener `/tokens/v1/solana/<30 mints>` every 60 s (choose pumpswap pair).
+- Fill at NEXT poll (~60 s delay). PumpSwap tiered fee: 1.25% below 420 SOL mcap, then creator part falls log-linearly from 0.95% to 0.05% at 98,240 SOL, + 0.25% (LP 0.20 + protocol 0.05) → 0.30% floor. Price impact = size / (liquidity/2). Tx ≈ 0.000205 SOL + ATA rent.
+- Families: grad_buy, grad_momo, survivor, dip, ath_break, liq_growth, random (10 filtered / 10 not).
+- Price snapshots saved: `postgrad/series/<mint>.jsonl` = `[t, price, liqUsd, mcap, volH1, chgH1, buysH1, sellsH1]` → ML dataset. State: `postgrad/state.json`.
+
+## 5. Judge (judge.js) — the only numbers to trust
+`node judge.js <trades2.csv> <windowHours> <out.txt> <loopMin>`. Unit = coin (avg return of a strategy on one coin). Reports mean per coin, bootstrap 95% CI, Welch t vs random (unfiltered) per coin, positive windows. **TRUSTED** = ≥30 coins AND mean>0 AND CI low>0 AND t vs random>2 AND ≥3 windows with ≥75% positive. Also a SAFETY FILTER TEST (random filtered vs unfiltered; risky vs clean entries).
+
+## 6. What we learned (evidence, with $1000 framing)
+- Binance majors, 8-year walk-forward (research.js): 4h Donchian breakout + regime filter ≈ 58% CAGR, maxDD 31% (hold: 42%/83%). 4h EMA20/50 long-short ≈ 71–82% CAGR backtest. 2025–2026 were losing/flat years. Time-of-day / weekday / turn-of-month gating adds nothing after fees. → champion.js runs these.
+- Short timeframes (≤1h) lose to fees unless maker fees ~0.04%/side.
+- Funding-rate carry (fundbt.js, 1 y real history): −2% to +3%/yr after costs. The old "92% APY" was a snapshot illusion.
+- ICT/SMC/SK mechanical (smc.js, 3 y, 15m, crypto + PAXG gold + EURUSDT): gross edge ≈ 0R; all lose after fees. Best: ICT silver bullet on gold/EUR ≈ breakeven.
+- Pump.fun (clean data, real costs): almost every family negative. Momentum is profitable only with the cheap v2 cost model (→ costs/latency kill it). bigbuy looked positive but driven by ONE coin. dumpbounce 93% win = 14 trades on 2 coins (meaningless). Consensus "winner" was an artifact of the data bug.
+- External evidence: Bitquery — creators' bundles made ≥$579M vs snipers $31.5M; Turkawka — 56/56 versions of a viral sniper recipe lost; arXiv 2601.08641 — copy-traders are baited.
+
+## 7. Next steps (in order)
+1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
+2. Check SAFETY FILTER TEST: if filtered randoms beat unfiltered (t>2), the filter works; if `bundle` blocks good coins, loosen it (currently blocks a lot).
+3. ML (after ≥24–72 h of clean recordings): per-coin features at time T (age, holders, top10 share, unique buyers 30/60 s, buy/sell SOL ratio, dev holding %, bundled count, dumper holders, creator history, global activity) → label = return over next 10 min after realistic costs. Train on earlier days, test on later days (walk-forward). Use only if out-of-sample expected net return > ~4% per trade. For post-grad use `series/` with labels over 1–24 h.
+4. Before real money: tiny live test ($20–50) of the 1–2 best judged strategies with a dedicated wallet; compare real fills vs paper. Never put private keys in code or chat; use env files with chmod 600.
+5. Upgrades worth paying for only if paper proves an edge: Helius Developer (~$49/mo) for a faster, stable feed and sending.
+
+## 8. Handy commands
+```
+ssh root@62.171.159.136 "cd /root/memebot; cat pump3/judge.txt; cat postgrad/judge.txt"
+ssh root@62.171.159.136 "pm2 ls"
+ssh root@62.171.159.136 "pm2 logs mb-arena3 --lines 50"
+ssh root@62.171.159.136 "tail -20 /root/memebot/pump3/events.log"
+```
+Deploy a code change: edit locally → `cat file | ssh root@62.171.159.136 'cat > /root/memebot/<path>'` → `pm2 restart <name>` (state restores automatically for arena3/postgrad).

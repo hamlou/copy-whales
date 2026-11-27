@@ -1,0 +1,24 @@
+# secrets
+.env
+**/.env
+owner.json
+# runtime data / state (lives on VPS)
+data/
+data15/
+**/rec/
+**/rec_contaminated/
+**/series/
+*.json
+!package.json
+*.csv
+*.log
+*.out
+*.err
+*.txt
+!HANDOFF.md
+*.gz
+*.tgz
+*.tmp
+node_modules/
+live-*/state.json
+live2-*/
