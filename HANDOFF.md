@@ -64,6 +64,13 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - Pump.fun (clean data, real costs): almost every family negative. Momentum is profitable only with the cheap v2 cost model (→ costs/latency kill it). bigbuy looked positive but driven by ONE coin. dumpbounce 93% win = 14 trades on 2 coins (meaningless). Consensus "winner" was an artifact of the data bug.
 - External evidence: Bitquery — creators' bundles made ≥$579M vs snipers $31.5M; Turkawka — 56/56 versions of a viral sniper recipe lost; arXiv 2601.08641 — copy-traders are baited.
 
+## 6b. SPEED TEST (pump3/latency.js, replay of 72 real launches, real costs, buy every new coin)
+- FIRST in launch block (right after the creator's own buy): +20% to +30% per coin ($1000 -> ~$1200-1300).
+- LAST in the same launch block: -4% to -8%. +1, +2, +10 blocks: about the same (-5% to -10%).
+- => The money is not lost between 0.4 s and 4 s; it is captured INSIDE the launch block by whoever is ordered first = the creator's own bundle (Solana has no public mempool; outsiders cannot see the create before it executes). Free speed tools (Jito ShredStream with approval, direct send) get you at best "last in launch block" which still loses. Matches Bitquery: creator bundles made >=18x what snipers made.
+- Being the creator who bundle-buys and sells to followers = profiting from buyers' losses (pump-and-dump). Owner was told this will not be built.
+- Re-run on more data: `node pump3/latency.js 73` (needs pump3/rec/*.gz). Sample was small (72 launches).
+
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
 2. Check SAFETY FILTER TEST: if filtered randoms beat unfiltered (t>2), the filter works; if `bundle` blocks good coins, loosen it (currently blocks a lot).
