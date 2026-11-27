@@ -78,6 +78,11 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - Models: ALWAYS YES, ALWAYS NO, RANDOM 50%, simple rule, logistic x2, tree x2, forest x2, kNN, naive Bayes. Walk-forward 6 time blocks; threshold chosen on train only. Owner asked for many models + dumb baselines.
 - First run (70 coins, 3 grads): ALWAYS YES -32%/coin; no model significant. Needs days of data.
 
+## 6d. SHORT THE HYPE (hl/hlshort.js, Hyperliquid perps, results hl/hlshort.txt on VPS)
+- 115 coins with 4h data from listing day (42 delisted incl.), 96 rule variants, real hourly funding, taker 0.045% + 0.2% slip/side, 1x.
+- Best: short 14 days after listing, hold 30 d, take profit at -50%, NO stop: +8.9%/coin, 95% CI [+0.8, +17.2], 67% win, worst -100% (a coin doubling wipes the position). $1000 over 100 listings -> ~$1089.
+- BUT: 1st half of history -0.9%, 2nd half +18.7% (edge appeared in the 2025-26 bear market). Shorting at a RANDOM day 15-60 after listing did even better (+14.1%) -> it is "new listings drift down in a bear market", not special post-hype timing. Long mirror: -1.8%. Stops hurt (squeezes stop you out before the fall). Not proven; regime-dependent; best-of-96.
+
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
 2. Check SAFETY FILTER TEST: if filtered randoms beat unfiltered (t>2), the filter works; if `bundle` blocks good coins, loosen it (currently blocks a lot).
