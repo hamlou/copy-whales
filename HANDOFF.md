@@ -60,7 +60,7 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - Price snapshots saved: `postgrad/series/<mint>.jsonl` = `[t, price, liqUsd, mcap, volH1, chgH1, buysH1, sellsH1]` → ML dataset. State: `postgrad/state.json`.
 
 ## 5. Judge (judge.js) — the only numbers to trust
-`node judge.js <trades2.csv> <windowHours> <out.txt> <loopMin>`. Unit = coin (avg return of a strategy on one coin). Reports mean per coin, bootstrap 95% CI, Welch t vs random (unfiltered) per coin, positive windows. **TRUSTED** = ≥30 coins AND mean>0 AND CI low>0 AND t vs random>2 AND ≥3 windows with ≥75% positive. Also a SAFETY FILTER TEST (random filtered vs unfiltered; risky vs clean entries).
+`node judge.js <trades2.csv> <windowHours> <out.txt> <loopMin>`. Unit = coin (avg return of a strategy on one coin). Reports mean per coin, bootstrap 95% CI, Welch t vs random (unfiltered) per coin, positive windows. **TRUSTED** = ≥30 coins AND mean ≥ +2%/coin after costs (MIN_EDGE env) AND CI low>0 AND t vs random>2 AND ≥3 windows with ≥75% positive AND survives Benjamini-Hochberg (5%) across all families+bots judged (so more data/more bots cannot create fake winners). Also a SAFETY FILTER TEST (random filtered vs unfiltered; risky vs clean entries).
 
 ## 6. What we learned (evidence, with $1000 framing)
 - Binance majors, 8-year walk-forward (research.js): 4h Donchian breakout + regime filter ≈ 58% CAGR, maxDD 31% (hold: 42%/83%). 4h EMA20/50 long-short ≈ 71–82% CAGR backtest. 2025–2026 were losing/flat years. Time-of-day / weekday / turn-of-month gating adds nothing after fees. → champion.js runs these.
