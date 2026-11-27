@@ -6,12 +6,12 @@ const DIRS=[path.join(__dirname,'..','pump3','rec'),path.join(__dirname,'..','pu
 const FEE=0.0125,TXC=2*(0.000005+0.0001+0.0001),SOLUSD=73,SIZE=10/SOLUSD,SL=0.4,MAXMIN=60,GRAD_HAIR=0.03,TOTAL=1e15;
 
 // ---------- load events (SOL-curve invariant filter; contaminated files only kept if they pass it) ----------
-const C=new Map();let lastTs=0,files=0;
+const ACC=require('../pump3/consistency.js')();const C=new Map();let lastTs=0,files=0;
 for(const dir of DIRS){if(!fs.existsSync(dir))continue;for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.gz')).sort()){files++;
   const out=cp.execSync(`zcat ${path.join(dir,f)} 2>/dev/null || true`,{maxBuffer:4e9}).toString();
   for(const l of out.split('\n')){if(!l)continue;let a;try{a=JSON.parse(l)}catch(e){continue}const [ts,slot,ev]=a;lastTs=Math.max(lastTs,ts);
     for(const e of ev){if(e.k=='c'){if(!C.has(e.mint))C.set(e.mint,{mint:e.mint,dev:e.user,ts0:ts,slot0:slot,ev:[],done:null})}
-      else if(e.k=='t'){const c=C.get(e.mint);if(!c||Math.abs(e.vSol-e.realSol-30e9)>1e8)continue;c.ev.push([ts,slot,e.buy,e.sol,e.tk,e.user,e.vSol,e.vTok,e.realSol])}
+      else if(e.k=='t'){const c=C.get(e.mint);if(Math.abs(e.vSol-e.realSol-30e9)>1e8||!ACC(e,ts)||!c)continue;c.ev.push([ts,slot,e.buy,e.sol,e.tk,e.user,e.vSol,e.vTok,e.realSol])}
       else if(e.k=='done'){const c=C.get(e.mint);if(c&&!c.done)c.done=ts}}}}}
 // creator history (only from what we saw BEFORE each coin)
 const devSeen=new Map();

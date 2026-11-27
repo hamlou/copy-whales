@@ -1,11 +1,11 @@
 // How much does speed matter? Replay recorded clean pump.fun events: buy EVERY new coin at different delays, exit at fixed horizons / TP-SL. Real costs.
 const fs=require('fs'),path=require('path'),cp=require('child_process');
 const REC=path.join(__dirname,'rec'),SOLUSD=+(process.argv[2]||73),SIZE=10/SOLUSD,FEE=0.0125,TX=2*(0.000005+0.0003+0.001),ATA=0;
-const toks=new Map();// mint -> {slot0, trades:[[slot,vSol,vTok,buy,sol]], devAfter}
+const ACC=require('./consistency.js')();const toks=new Map();// mint -> {slot0, trades:[[slot,vSol,vTok,buy,sol]], devAfter}
 for(const f of fs.readdirSync(REC).filter(f=>f.endsWith('.gz')).sort()){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:2e9}).toString();
   for(const l of out.split('\n')){if(!l)continue;let a;try{a=JSON.parse(l)}catch(e){continue}const [ts,slot,ev]=a;
     for(const e of ev){if(e.k=='c'&&!toks.has(e.mint))toks.set(e.mint,{slot0:slot,ts0:ts,dev:e.user,tr:[]});
-      if(e.k=='t'){const t=toks.get(e.mint);if(t)t.tr.push([slot,e.vSol,e.vTok,e.buy,e.sol,ts,e.user])}}}}
+      if(e.k=='t'){if(!ACC(e,ts))continue;const t=toks.get(e.mint);if(t)t.tr.push([slot,e.vSol,e.vTok,e.buy,e.sol,ts,e.user])}}}}
 const buy=(vS,vT)=>{const L=SIZE*(1-FEE)*1e9;return vT-vS*vT/(vS+L)},sell=(vS,vT,tk)=>(vS-vS*vT/(vT+tk))/1e9*(1-FEE);
 const stAt=(t,S)=>{let s=null;for(const x of t.tr){if(x[0]<=S)s=x;else break}return s};
 const DELAYS=[['FIRST in launch block (pro sniper)',-1],['last in launch block',0],['+1 block (~0.4s)',1],['+2 blocks (our v3)',2],['+3 blocks',3],['+5 blocks (2s)',5],['+10 blocks (4s)',10],['+25 blocks (10s)',25],['+75 blocks (30s)',75]];

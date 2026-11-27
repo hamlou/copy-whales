@@ -9,6 +9,7 @@ const TE=disc('TradeEvent'),CE=disc('CreateEvent'),CPE=disc('CompleteEvent');
 const PUMP_FEE=0.0125,BASE=0.000005,ATA_RENT=0.00203928,GRAD_HAIRCUT=0.03,LAND_FAIL=0.04;
 const LANE={fast:{prio:0.0003,tip:0.001,land:1,tol:0.30},normal:{prio:0.0001,tip:0.0001,land:2,tol:0.15}};
 const BANK_USD=100,SIZE_USD=10,MAXOPEN=3,TOTAL_SUPPLY=1e15;
+const CONS=require('./consistency.js')();
 const now=()=>Date.now(),log=m=>fs.appendFileSync(path.join(D,'events.log'),new Date().toISOString().slice(5,19)+' '+m+'\n');
 let SOLUSD=0;async function solpx(){try{const r=await fetch('https://api.binance.com/api/v3/ticker/price?symbol=SOLUSDT');SOLUSD=+(await r.json()).price}catch(e){}}
 
@@ -149,7 +150,7 @@ function connect(i){const ws=new WebSocket(RPCS[i]);let alive=now();
     live.add(i);if(blindSince){stats.blindMs+=now()-blindSince;log(`feed back after ${((now()-blindSince)/1e3).toFixed(1)}s blind`);blindSince=null}};
   ws.onmessage=m=>{alive=now();const j=JSON.parse(m.data);if(j.method=='slotNotification'){const s=j.params.result.slot;if(s>tip){tip=s;processQueue()}return}
     const v=j.params?.result?.value;if(!v||v.err)return;if(seen.has(v.signature)){stats.dup++;return}seen.set(v.signature,now());stats.tx++;
-    const slot=j.params.result.context.slot;if(slot>tip)tip=slot;const ev=parse(v.logs);if(ev.length){rec([now(),slot,ev]);onTx(slot,ev)}};
+    const slot=j.params.result.context.slot;if(slot>tip)tip=slot;const ev=parse(v.logs).filter(e=>{if(e.k!=='t')return true;const ok=CONS(e,now());if(!ok)stats.inconsistent=(stats.inconsistent||0)+1;return ok});if(ev.length){rec([now(),slot,ev]);onTx(slot,ev)}};
   const hb=setInterval(()=>{if(now()-alive>15e3)ws.close()},5e3);
   ws.onclose=()=>{clearInterval(hb);live.delete(i);stats.reconnects++;if(!live.size){if(!blindSince)blindSince=now();standby()}setTimeout(()=>connect(i),300+Math.random()*700)};ws.onerror=()=>{}}
 // Helius free plan = hot standby only (credits): opens when all public sockets are down, closes when one is back. Daily message budget.
@@ -160,7 +161,7 @@ function standby(){if(!HK||hws)return;const d=new Date().toISOString().slice(0,1
   ws.onopen=()=>{ws.send(JSON.stringify({jsonrpc:'2.0',id:1,method:'logsSubscribe',params:[{mentions:[PROG]},{commitment:'processed'}]}));ws.send(JSON.stringify({jsonrpc:'2.0',id:2,method:'slotSubscribe'}));log('helius standby ON')};
   ws.onmessage=m=>{hmsgs++;stats.helius.msgs++;stats.helius.today=hmsgs;if(hmsgs>=HBUDGET||live.size){ws.close();return}const j=JSON.parse(m.data);
     if(j.method=='slotNotification'){const s=j.params.result.slot;if(s>tip){tip=s;processQueue()}return}const v=j.params?.result?.value;if(!v||v.err)return;if(seen.has(v.signature)){stats.dup++;return}seen.set(v.signature,now());stats.tx++;
-    const slot=j.params.result.context.slot;if(slot>tip)tip=slot;const ev=parse(v.logs);if(ev.length){rec([now(),slot,ev]);onTx(slot,ev)}};
+    const slot=j.params.result.context.slot;if(slot>tip)tip=slot;const ev=parse(v.logs).filter(e=>{if(e.k!=='t')return true;const ok=CONS(e,now());if(!ok)stats.inconsistent=(stats.inconsistent||0)+1;return ok});if(ev.length){rec([now(),slot,ev]);onTx(slot,ev)}};
   ws.onclose=()=>{hws=null;log('helius standby OFF');if(!live.size)setTimeout(standby,2000)};ws.onerror=()=>{}}
 
 // ---------- evolution (hourly): winners frozen, losers replaced by mutants of family elites ----------
@@ -192,7 +193,7 @@ function report(){const rows=BOTS.map(B=>{const e=eq(B)*SOLUSD;return{name:B.nam
   const hrs=((now()-stats.start)/36e5).toFixed(2),avg=rows.reduce((a,r)=>a+r.ret,0)/rows.length,froz=rows.filter(r=>r.frozen);
   const L=[`PUMP.FUN ARENA v3 (REALISTIC) — ${BOTS.length} bots | ${hrs}h | SOL $${SOLUSD} | feeds live ${live.size}/${RPCS.length} reconnects ${stats.reconnects} blind ${(stats.blindMs/1e3).toFixed(0)}s | helius standby ${hws?'ON':'off'} opens ${stats.helius.opens} msgs today ${stats.helius.today}/${HBUDGET}`,
     `costs: pump fee ${PUMP_FEE*100}% | base ${BASE} + prio ${LANE.fast.prio}/${LANE.normal.prio} + jito tip ${LANE.fast.tip}/${LANE.normal.tip} SOL per tx (fast/normal) | ATA rent locked | land ${LANE.fast.land}/${LANE.normal.land} slots after seen, we fill LAST in slot | slip tol ${LANE.fast.tol*100}/${LANE.normal.tol*100}% | land fail ${LAND_FAIL*100}%`,
-    `exec: blocked-by-safety ${JSON.stringify(stats.blocked||{})} | fills ${stats.fills} | REJECTED foreign events ${stats.foreign||0} non-SOL/bad-curve ${stats.rejected||0} | fills ${stats.fills} slippage-fails ${stats.failsSlip} land-fails ${stats.failsLand} | feed tx ${stats.tx} dupes ${stats.dup} trades ${stats.trades} tokens ${stats.creates} grads ${stats.completes} | smart ${smart.length} devs ${DEV.size}`,
+    `exec: blocked-by-safety ${JSON.stringify(stats.blocked||{})} | fills ${stats.fills} | REJECTED foreign events ${stats.foreign||0} non-SOL/bad-curve ${stats.rejected||0} inconsistent-series ${stats.inconsistent||0} | fills ${stats.fills} slippage-fails ${stats.failsSlip} land-fails ${stats.failsLand} | feed tx ${stats.tx} dupes ${stats.dup} trades ${stats.trades} tokens ${stats.creates} grads ${stats.completes} | smart ${smart.length} devs ${DEV.size}`,
     `each bot $${BANK_USD} bankroll, $${SIZE_USD}/trade, max ${MAXOPEN} open | LUCK BAND random: median ${luckMed.toFixed(1)}% 95th ${luck.toFixed(1)}%`,
     `$1000 split across ALL bots -> $${(1000*(1+avg/100)).toFixed(0)} | $1000 split across FROZEN winners (${froz.length}) -> $${froz.length?(1000*(1+froz.reduce((a,r)=>a+r.ret,0)/froz.length/100)).toFixed(0):'-'}`,
     '','FAMILY          bots  $1000->   avg%  trades  win%  fees$  frozen beat-luck dead'];
