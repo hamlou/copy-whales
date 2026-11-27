@@ -36,6 +36,7 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 | mb-pumpminer | miner/loop.sh | pump.fun combo-rule miner every 3 h |
 | mb-pumpevo | miner/evoloop.sh | evolving rule researcher every 2 h (library + forward test) |
 | mb-gapscan | arb/gapscan.js | live cross-exchange price-gap scanner |
+| mb-cexdex | arb/cexdex.js | Binance<->Solana DEX (Jupiter) arbitrage listener |
 | mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
 
 ## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
@@ -106,6 +107,7 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 ## 6h. ARBITRAGE (arb/)
 - fundgap.js: cross-exchange FUNDING gap, 80 coins on Binance+Bybit+Hyperliquid perps, 1 year, delta-neutral (short high-funding perp, long low-funding perp), 4 taker legs + slippage. Base (top 5, 3-day lookback): +5.6%/yr, max DD 7.8%, Sharpe ~5.5; 2x leverage: +11.4%/yr, DD 15%. Smooth (~1%/month) but small; Nov-2026 month +12% looks like an outlier. Entry price gaps between exchanges not modeled.
 - gapscan.js (pm2 mb-gapscan): live best bid/ask on Binance, Bybit, OKX, Gate, MEXC, KuCoin, Bitget every 10 s; logs gaps net of both taker fees >0.2% (<20%) + duration + top-of-book $ -> arb/gaps.csv, arb/gapscan.txt (Telegram 🔀 Arbitrage). First 20 min: ~970 gaps, but top-of-book only ~$40-230 per gap; biggest (MANTRA, INIT) likely withdrawal/migration issues. Its "$ per day" column is an upper bound, not achievable. Needs inventory on several exchanges.
+- cexdex.js (pm2 mb-cexdex): CEX<->DEX listener. Binance spot+perp bookTicker PUSHED via websocket; on any >0.3% Binance move (and every 90 s) pulls REAL executable Jupiter quotes (USDC<->token, $500; re-check $2000 if gap>0.3%). Net of Binance fee 0.1% (perp 0.05%), Jupiter route fees+impact, Solana tx. ~33 tokens (known mints for SOL, JUP, BONK, WIF, JTO, RAY, TRUMP, PENGU, W, POPCAT, BOME, PNUT, GOAT, MOODENG, ORCA, HNT, PYTH, RENDER + Jupiter-verified search). First results: majors -0.01..-0.46% (no gap after costs = pros keep it tight); only wrapped XMR showed +0.3..0.46% that held at $2000 (likely hard to redeem/bridge). Logs arb/cexdex.csv, report arb/cexdex.txt, Telegram 🔀. Speed: limited by Jupiter free rate (~1 quote/s); faster = subscribe to pool accounts (Raydium/Orca/Meteora) via accountSubscribe and price locally.
 - Old losing bots stopped 2026-11-27: mb-5m, mb-1h, mb-dex, mb-smc, mb-pump750, mb2-btc4h, mb2-meme4h.
 
 ## 7. Next steps (in order)
