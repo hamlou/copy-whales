@@ -26,7 +26,7 @@ function view(k){switch(k){
   case'smc':return rd('smc_summary.txt',14);case'v2':return rd('pump2/arena.txt',22);
   case'trades':return 'PUMP v3 (ret%, pnl$)\n'+tail('pump3/trades2.csv',12).split('\n').map(l=>{const x=l.split(',');return `${x[0]?.slice(11,19)} ${x[4]?.padEnd(12)} ${x[7]?.slice(0,8).padEnd(8)} ${x[8]?.padEnd(6)} ${x[9]}% $${x[10]}`}).join('\n')+'\n\nPOST-GRAD\n'+tail('postgrad/trades2.csv',8).split('\n').map(l=>{const x=l.split(',');return `${x[0]?.slice(5,16)} ${x[4]?.padEnd(11)} ${x[7]?.slice(0,8).padEnd(8)} ${x[8]?.padEnd(6)} ${x[9]}% $${x[10]}`}).join('\n');
   case'safety':{const a=rd('pump3/arena.txt',4).split('\n').find(l=>l.includes('blocked'))||'';const j=rd('pump3/judge.txt');return a.split('|')[0]+'\n\n'+(j.split('SAFETY FILTER TEST')[1]?'SAFETY FILTER TEST'+j.split('SAFETY FILTER TEST')[1]:'judge not ready')}
-  case'ml':return rd('ml/gradml_15.txt',20)+'\n\n'+rd('ml/gradml_30.txt',18);case'status':return status();case'handoff':return rd('HANDOFF.md').slice(0,3700)+'\n...(full file: /root/memebot/HANDOFF.md)';default:return'?'}}
+  case'ml':return rd('miner/pumpminer.txt',3)+'\n\n'+rd('ml/gradml_15.txt',20)+'\n\n'+rd('ml/gradml_30.txt',18);case'status':return status();case'handoff':return rd('HANDOFF.md').slice(0,3700)+'\n...(full file: /root/memebot/HANDOFF.md)';default:return'?'}}
 async function onUpdate(u){const msg=u.message,cb=u.callback_query,chat=(msg||cb?.message)?.chat?.id,from=(msg||cb)?.from?.id;if(!chat)return;
   if(!OWNER&&msg?.text?.startsWith('/start')){OWNER=from;saveOwner();await call('sendMessage',{chat_id:chat,text:'✅ You are now the owner of this bot. Nobody else can use it.'})}
   if(from!==OWNER){await call('sendMessage',{chat_id:chat,text:'⛔ private bot'});return}

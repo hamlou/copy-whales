@@ -33,6 +33,7 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 | mb-smc | smc.js live | ICT/SMC/SK mechanical strategies paper (backtest: no edge) |
 | mb-tg | tg/tgbot.js | Telegram button panel @memeccvpsbot (first /start = owner) |
 | mb-gradml | ml/loop.sh | hourly graduation-ML walk-forward report |
+| mb-pumpminer | miner/loop.sh | pump.fun combo-rule miner every 3 h |
 | mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
 
 ## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
@@ -89,6 +90,10 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - PURE final exam: 12h holds: 39% of chosen rules positive, avg -0.07%/trade (fail). 24h holds: 86% positive, avg +0.43%/trade, +0.99% vs buy-anything. 72h: 48% positive, +1.41% vs buy-anything.
 - Surviving theme = momentum in a BTC bull regime (coin above EMA50/200, RSI>70 or 4h up >3%, BTC > EMA200), hold 24h. Best 24h rules ~ +1.1%/trade in 2025-26 but per-moment t only ~1. They pick BETTER coins than average (relative edge ~+1%), absolute profit small in the 2025-26 bear market.
 - Next idea: hedged version (long signal coin + short BTC/basket same size) to keep the relative edge; needs its own backtest. An earlier "crash bounce" winner disappeared once selection stopped peeking at 2025-26 (lesson: never use the final-exam period to choose).
+
+## 6f. PUMP.FUN COMBO MINER (miner/pumpminer.js, pm2 mb-pumpminer every 3 h -> miner/pumpminer.txt, Telegram 🤖 button)
+- Moments: age 20s/60s/3m/10m, raised 5/15/30 SOL. ~30 conditions (holders, top10, dev hold/sold, bundles, 30s buyers, 60s flow, drawdown, big buys, speed, creator history, session, global activity). Combos 1-3, exits hold 1m/5m/15m TP+50 SL-30. Unit = coin, real costs, consistency-filtered data. Time split 50/25/25 (discover/validate/FINAL EXAM), shuffled-outcome null.
+- First run (351 coins, 2.5 h): 0 rules found (real and shuffled). Buy-every-coin baseline -3..-7%/coin. Needs >= 2-3 days of data (~3000+ coins/day).
 
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
