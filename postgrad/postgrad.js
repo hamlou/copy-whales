@@ -46,7 +46,7 @@ function fill(){for(const q of Q.splice(0)){const t=TK.get(q.m),s=t?.series.at(-
     fs.appendFileSync(path.join(D,'trades2.csv'),[new Date().toISOString(),new Date(p.t).toISOString(),t?.hex||q.m,B.name,B.fam,B.P.safe?1:0,p.risk,(t?.sym||'?').replace(/[,\n]/g,' '),q.why+(stale?'_stale':''),(pnl/p.cost*100).toFixed(2),pnl.toFixed(3),Math.round((now()-p.t)/1e3)].join(',')+'\n')}}}
 
 // ---------- signals ----------
-function signals(){const nowT=now();for(const t of TK.values()){const S=t.series;if(!S.length||!t.valid)continue;const s=S.at(-1);if(nowT-s[0]>120e3)continue;const ageM=(nowT-t.gT)/6e4,gp=S[0][1];
+function signals(){const nowT=now();for(const t of TK.values()){const S=t.series;if(!S.length||!t.valid)continue;const s=S.at(-1);if(nowT-s[0]>120e3)continue;const ageM=(nowT-(t.validT||t.gT))/6e4,gp=S[0][1];
   const ago=min=>{for(let i=S.length-1;i>=0;i--)if(S[i][0]<=nowT-min*6e4)return S[i];return null};
   for(const B of BOTS){const P=B.P,p=B.pos[t.mint58];
     if(p){const r=s[1]/p.entry;p.peak=Math.max(p.peak,s[1]);const X=B.X;if(r<=1-X.sl)exit(B,t.mint58,'sl');else if(X.tp&&r>=X.tp)exit(B,t.mint58,'tp');else if(X.trail&&r>1.1&&s[1]<=p.peak*(1-X.trail))exit(B,t.mint58,'trail');else if((nowT-p.t)/6e4>=X.hold)exit(B,t.mint58,'time');continue}
@@ -63,7 +63,7 @@ function signals(){const nowT=now();for(const t of TK.values()){const S=t.series
 async function poll(){await solpx();loadGrads();const list=[...TK.values()].filter(t=>now()-t.gT<TRACK_H*36e5||Object.values(BOTS).some(B=>B.pos[t.mint58]));
   for(let i=0;i<list.length;i+=30){const chunk=list.slice(i,i+30);let r=null;for(let a=0;a<3&&!r;a++){try{const x=await fetch('https://api.dexscreener.com/tokens/v1/solana/'+chunk.map(t=>t.mint58).join(','));if(x.ok)r=await x.json()}catch(e){}if(!r)await new Promise(z=>setTimeout(z,2000))}
     const by={};for(const p of r||[]){if(p.chainId!='solana')continue;const a=p.baseToken?.address;if(!a)continue;const cur=by[a];if(!cur||(p.dexId=='pumpswap'&&cur.dexId!='pumpswap')||((p.dexId==cur.dexId)&&(p.liquidity?.usd||0)>(cur.liquidity?.usd||0)))by[a]=p}
-    for(const t of chunk){const p=by[t.mint58];if(!p||!p.priceUsd){t.miss++;continue}if(!t.checked){t.checked=true;t.dex=p.dexId;t.valid=p.dexId=='pumpswap'&&(p.liquidity?.usd||0)>=5000;if(!t.valid)log(`not a real graduation (dex ${p.dexId}, liq ${Math.round(p.liquidity?.usd||0)}): ${t.mint58}`)}t.miss=0;
+    for(const t of chunk){const p=by[t.mint58];if(!p||!p.priceUsd){t.miss++;continue}if(!t.valid){const ok=p.dexId=='pumpswap'&&(p.liquidity?.usd||0)>=5000;if(ok){t.valid=true;t.validT=now();log(`verified real PumpSwap pool ${Math.round(p.liquidity.usd)}: ${t.mint58}`)}else if(!t.rejected&&now()-t.gT>60*6e4){t.rejected=true;log(`not a real graduation after 60 min (dex ${p.dexId}, liq ${Math.round(p.liquidity?.usd||0)}): ${t.mint58}`)}}t.miss=0;
       const s=[now(),+p.priceUsd,p.liquidity?.usd||0,p.marketCap||p.fdv||0,p.volume?.h1||0,p.priceChange?.h1||0,p.txns?.h1?.buys||0,p.txns?.h1?.sells||0];
       t.series.push(s);if(t.series.length>4400)t.series.shift();t.high=Math.max(t.high,s[1]);t.sym=p.baseToken.symbol||t.sym;
       fs.appendFileSync(path.join(SER,t.mint58+'.jsonl'),JSON.stringify(s)+'\n')}
