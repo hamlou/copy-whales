@@ -17,8 +17,8 @@ for(const [m,t] of toks){if(t.tr.length<3)continue;t.tr.sort((a,b)=>a[0]-b[0]);u
     const tk=buy(entry[0],entry[1]),cost=SIZE+TX/2;
     for(const [xn,h] of EXITS){let v;
       if(h=='tpsl'){const p0=entry[0]/entry[1];v=null;for(const x of t.tr){if(x[0]<=eS)continue;if(x[0]>eS+450)break;const r=(x[1]/x[2])/p0;if(r>=1.5||r<=0.7){const s=stAt(t,x[0]+2);v=sell(s[1],s[2],tk);break}}
-        if(v==null){const s=stAt(t,eS+450);v=sell(s[1],s[2],tk)}}
-      else{const s=stAt(t,eS+h);v=sell(s[1],s[2],tk)}
+        if(v==null){const s=stAt(t,eS+450)||{1:entry[0],2:entry[1]};v=sell(s[1],s[2],tk)}}
+      else{const s=stAt(t,eS+h)||{1:entry[0],2:entry[1]};v=sell(s[1],s[2],tk)}
       const r=(v-TX/2-cost)/cost;((res[dn]??={})[xn]??=[]).push(r)}}}
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length,med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
 const L=[`SPEED TEST on ${used} real pump.fun launches (recorded clean data) | buy EVERY new coin $10 | costs: 1.25% fee x2 + fast-lane tx (prio+Jito tip) | $1000 = 100 coins x $10`,''];
