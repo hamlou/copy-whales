@@ -59,7 +59,7 @@ function evolve(filt,shuffled,seeds){const fit=r=>{const a=evalRule(r,filt,shuff
 // ---------- 1) forward-test the library ----------
 let lib=[];try{lib=JSON.parse(fs.readFileSync(LIB))}catch(e){}
 for(const r of lib){const fw=evalRule(r,s=>s.t0>r.foundAt);r.fwdN=fw.length;r.fwdMean=mean(fw);r.fwdT=tstat(fw);
-  r.status=r.fwdN>=60&&r.fwdT>=2?'TRUSTED':r.fwdN>=20&&(r.fwdMean<0||r.fwdT<-1)?'dead':r.fwdN>=20&&r.fwdMean>0?'promising':'candidate'}
+  r.status=r.fwdN>=60&&r.fwdT>=3&&r.fwdMean>=0.02?'TRUSTED':r.fwdN>=20&&(r.fwdMean<0||r.fwdT<-1)?'dead':r.fwdN>=20&&r.fwdMean>0?'promising':'candidate'}
 // ---------- 2) evolve: train = first 80% of coins (by time), holdout = last 20% ----------
 const cut=coins[Math.floor(coins.length*0.8)]?.ts0||0,train=s=>s.t0<cut,hold=s=>s.t0>=cut;
 const shuf=new Map(),allY=S.map(s=>s.Y);for(const s of S){const y=rnd(allY);shuf.set(s,y[0]!==undefined?y:s.Y)}const shMap={get:s=>shuf.get(s)[0]};// null: random outcome vectors, exit 0
@@ -75,7 +75,7 @@ const cnt=st=>lib.filter(r=>r.status==st).length,f1=x=>(x*100).toFixed(1)+'%';
 const L=[`PUMP.FUN EVOLVING RESEARCHER | run ${new Date(NOW).toISOString().slice(0,16)} UTC | ${coins.length} clean coins, ${S.length} trigger samples | $10 trades, real costs`,
   `this run: luck bar (best rule on SHUFFLED outcomes) fitness ${nullBest.toFixed(2)} | new rules admitted ${added} (must beat luck bar, fitness>=2, positive on holdout)`,
   `LIBRARY ${lib.length} rules: TRUSTED ${cnt('TRUSTED')} | promising ${cnt('promising')} | candidate ${cnt('candidate')} | dead ${cnt('dead')}`,
-  `status by FUTURE coins only (created after the rule was found): promising = >=20 future coins & avg>0, TRUSTED = >=60 future coins & t>=2, dead = avg<0`,''];
+  `status by FUTURE coins only (created after the rule was found): promising = >=20 future coins & avg>0, TRUSTED = >=60 future coins & avg >= +2% & t>=3 (strict, many rules are tested), dead = avg<0`,''];
 for(const st of ['TRUSTED','promising','candidate']){const rs=lib.filter(r=>r.status==st).sort((a,b)=>st=='candidate'?b.trainFit-a.trainFit:b.fwdMean-a.fwdMean).slice(0,st=='candidate'?5:8);if(!rs.length)continue;L.push(`== ${st}`);
   for(const r of rs)L.push(`  BUY at ${desc(r)}\n      found ${new Date(r.foundAt).toISOString().slice(5,16)} | train ${f1(r.trainMean)} on ${r.trainN} coins | holdout ${f1(r.holdMean)} on ${r.holdN} | FUTURE ${r.fwdN?f1(r.fwdMean)+' on '+r.fwdN+' coins (t '+r.fwdT.toFixed(1)+') | $1000 -> $'+(1000*(1+r.fwdMean)).toFixed(0):'not yet'}`)}
 const base=mean(S.filter(s=>s.trig=='age60s').map(s=>s.Y[1]));L.push('',`baseline: buy every coin at 60s, hold 1m = ${f1(base)} per coin`);
