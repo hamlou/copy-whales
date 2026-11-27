@@ -34,6 +34,7 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 | mb-tg | tg/tgbot.js | Telegram button panel @memeccvpsbot (first /start = owner) |
 | mb-gradml | ml/loop.sh | hourly graduation-ML walk-forward report |
 | mb-pumpminer | miner/loop.sh | pump.fun combo-rule miner every 3 h |
+| mb-pumpevo | miner/evoloop.sh | evolving rule researcher every 2 h (library + forward test) |
 | mb-pump100 | pump/pumpbots.js | STOPPED (v1 arena, superseded) |
 
 ## 3. Pump.fun arena v3 — how it works (pump3/arena3.js)
@@ -94,6 +95,12 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 ## 6f. PUMP.FUN COMBO MINER (miner/pumpminer.js, pm2 mb-pumpminer every 3 h -> miner/pumpminer.txt, Telegram 🤖 button)
 - Moments: age 20s/60s/3m/10m, raised 5/15/30 SOL. ~30 conditions (holders, top10, dev hold/sold, bundles, 30s buyers, 60s flow, drawdown, big buys, speed, creator history, session, global activity). Combos 1-3, exits hold 1m/5m/15m TP+50 SL-30. Unit = coin, real costs, consistency-filtered data. Time split 50/25/25 (discover/validate/FINAL EXAM), shuffled-outcome null.
 - First run (351 coins, 2.5 h): 0 rules found (real and shuffled). Buy-every-coin baseline -3..-7%/coin. Needs >= 2-3 days of data (~3000+ coins/day).
+
+## 6g. EVOLVING RESEARCHER (miner/pumpevo.js, pm2 mb-pumpevo every 2 h -> miner/pumpevo.txt, library miner/evo_library.json, Telegram 🤖)
+- Genetic search: rule = trigger (age 15s/60s/3m/10m, raised 5/15/30, whale buy>=2 SOL, big sell>=1 SOL, new high, drawdown 30%, dev sells) + up to 4 conditions on ~30 continuous features (quantile thresholds) + exit (hold 30s/1m/3m/10m, TP+50/SL-30, trail 25%). Pop 400 x 40 gens, fitness = per-coin t-stat - complexity penalty, >=25 coins.
+- Admission: beat the best rule evolved on SHUFFLED outcomes (luck bar), fitness>=2, positive on newest-20% holdout. Library persists; next run seeds from it (gets smarter).
+- Honest status uses ONLY coins created after the rule was found: promising (>=20 future coins, avg>0), TRUSTED (>=60, t>=2), dead.
+- First run 360 coins: luck bar 1.92, 0 admitted. Baseline buy every coin at 60s hold 1m = -6.9%.
 
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
