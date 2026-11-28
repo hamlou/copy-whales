@@ -118,6 +118,12 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - miner/minerlive.js (pm2 mb-minerlive): mined Binance rules R1-R3 live paper, hold 24h, plus HEDGED versions (long coin + short BTC). Rules only fire when BTC > EMA200 (currently bear -> waiting).
 - arb/fundlive.js (pm2 mb-fundlive): live paper funding-gap, current rates hourly from Binance/Bybit/Hyperliquid, top 5 spreads, spreads >2.4%/day SKIPPED (delisting/squeeze danger, e.g. ACE 46%/day, BLUR 26%/day). Telegram: 🏆 shows minerlive, 🔀 shows fundlive.
 
+## 6j. 2026-11-28 notes
+- OUTAGE: arena3 feed died 23:42 UTC -> 11:43 UTC (reconnect loop stuck; Helius standby budget 30k/day exhausted). Fixed: watchdog in arena3 (no data 2 min -> save state + exit -> pm2 restarts) and Telegram alert when arena.txt shows feeds 0/x or is stale. Data 23:42-11:43 missing.
+- cexdex: TRUMP gaps up to 2.66% (2.39% still at $2000) clustered 05:00-07:00 UTC, both directions, but Binance price age was ~4.6 s at those moments -> likely stale websocket price, verify with fresh (<1 s) prices before trusting. AI ticker 19.9% gaps in gapscan = different tokens with the same ticker (fake).
+- fundlive first 12 h: $1000 -> $990 (funding +$2.9, costs -$12.5): rotates too often; needs longer holding / higher enter threshold.
+- pumpevo library: 128 candidates, best family "raised15 + top1<=17.7% + bundled>=2 -> TP+50/SL-30" train +13%, holdout +24.5% (awaiting future coins).
+
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
 2. Check SAFETY FILTER TEST: if filtered randoms beat unfiltered (t>2), the filter works; if `bundle` blocks good coins, loosen it (currently blocks a lot).
