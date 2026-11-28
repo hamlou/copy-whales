@@ -124,6 +124,14 @@ Written 2026-11-27 by Claude (Opus 5.5) before the owner's Claude subscription e
 - fundlive first 12 h: $1000 -> $990 (funding +$2.9, costs -$12.5): rotates too often; needs longer holding / higher enter threshold.
 - pumpevo library: 128 candidates, best family "raised15 + top1<=17.7% + bundled>=2 -> TP+50/SL-30" train +13%, holdout +24.5% (awaiting future coins).
 
+## 6k. FREE HISTORICAL DATA (2026-11-28)
+- Source: github.com/wahazzin/memecoin-trader daily releases (public pump.fun recorder, same logsSubscribe approach): 53 days 2026-10-07 -> 2026-11-28, 1230 hourly tars, ~25 GB. Parquet: trades (ts, mint, user, buy, sol, tok, vsol, vtok, fees, venue pump/pumpswap, pool, slot, sig, price), creates (creator, name, symbol), events (migration).
+- ext/import_wahazzin.py (VPS venv with pyarrow: /root/memebot/venv) downloads each hour, dedupes (sig+mint+amounts), writes pump3/rec_ext/<hour>.jsonl.gz in our rec format (mint/user as base58 strings, realSol = vSol-30 SOL assumed) and PumpSwap trades to pump3/rec_ext_amm/. Resumable via rec_ext/_done.txt. ~120k curve trades + ~1.5-2.5k creates per hour (4-5x our recorder).
+- Caveats: no realSol/quote-mint column -> non-SOL-quote curves cannot be filtered by the 30-SOL invariant (consistency filter still applies); events sorted by second+slot (no tx_index) so some same-slot reorders get rejected.
+- Researchers accept REC=<dir> FROM=<YYYY-MM-DD..> TO=<..> TAG=<suffix> (pumpevo, pumpminer, latency). Use node --max-old-space-size=8000 and a few days at a time (all 53 days do not fit in memory).
+- Validation: speed test on 10,979 October launches = same pattern as ours (first-in-block +17..35%, everything later -5..-10%).
+- Other free sources found: avasis-ai/pumpfun-launch-data (7,430 launch summaries, 37 cols, labels), MELT dataset github.com/git-disl/MELT (41k migrated tokens Dec 2024-Mar 2025, 218M tx, risk labels), Kombucho/memecoin-gamble-research (4,293 call backtests), jwrlong/solbot-data (schema only, files not public).
+
 ## 7. Next steps (in order)
 1. Let arena3 + postgrad run days. Read the JUDGE, not the $ totals. Need ≥3 h (arena3) / ≥18 h (postgrad) before TRUSTED is even possible.
 2. Check SAFETY FILTER TEST: if filtered randoms beat unfiltered (t>2), the filter works; if `bundle` blocks good coins, loosen it (currently blocks a lot).

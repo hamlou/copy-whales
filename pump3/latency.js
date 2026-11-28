@@ -1,8 +1,8 @@
 // How much does speed matter? Replay recorded clean pump.fun events: buy EVERY new coin at different delays, exit at fixed horizons / TP-SL. Real costs.
 const fs=require('fs'),path=require('path'),cp=require('child_process');
-const REC=path.join(__dirname,'rec'),SOLUSD=+(process.argv[2]||73),SIZE=10/SOLUSD,FEE=0.0125,TX=2*(0.000005+0.0003+0.001),ATA=0;
+const REC=process.env.REC||path.join(__dirname,'rec'),SOLUSD=+(process.argv[2]||73),SIZE=10/SOLUSD,FEE=0.0125,TX=2*(0.000005+0.0003+0.001),ATA=0;
 const ACC=require('./consistency.js')();const toks=new Map();// mint -> {slot0, trades:[[slot,vSol,vTok,buy,sol]], devAfter}
-for(const f of fs.readdirSync(REC).filter(f=>f.endsWith('.gz')).sort()){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:2e9}).toString();
+for(const f of fs.readdirSync(REC).filter(f=>f.endsWith('.gz')&&(!process.env.FROM||f>=process.env.FROM)&&(!process.env.TO||f<process.env.TO)).sort()){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:2e9}).toString();
   for(const l of out.split('\n')){if(!l)continue;let a;try{a=JSON.parse(l)}catch(e){continue}const [ts,slot,ev]=a;
     for(const e of ev){if(e.k=='c'&&!toks.has(e.mint))toks.set(e.mint,{slot0:slot,ts0:ts,dev:e.user,tr:[]});
       if(e.k=='t'){if(!ACC(e,ts))continue;const t=toks.get(e.mint);if(t)t.tr.push([slot,e.vSol,e.vTok,e.buy,e.sol,ts,e.user])}}}}
@@ -25,4 +25,4 @@ const L=[`SPEED TEST on ${used} real pump.fun launches (recorded clean data) | b
 L.push('entry delay'.padEnd(38)+EXITS.map(e=>e[0].padStart(24)).join(''));
 for(const [dn] of DELAYS){const r=res[dn];if(!r)continue;L.push(dn.padEnd(38)+EXITS.map(([xn])=>{const a=r[xn]||[];return a.length?`${(mean(a)*100).toFixed(1)}% w${Math.round(a.filter(x=>x>0).length/a.length*100)}% $${(1000*(1+mean(a))).toFixed(0)}`.padStart(24):''.padStart(24)}).join(''))}
 L.push('','cells: mean net return per coin | % of coins profitable | what $1000 spread over 100 such snipes becomes');
-fs.writeFileSync(path.join(__dirname,'latency.txt'),L.join('\n'));console.log(L.join('\n'));
+fs.writeFileSync(path.join(__dirname,'latency'+(process.env.TAG||'')+'.txt'),L.join('\n'));console.log(L.join('\n'));

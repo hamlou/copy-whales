@@ -1,10 +1,10 @@
 // PUMP.FUN COMBO MINER: our own "X+Y+Z => buy" rules on recorded clean pump.fun data. Unit = coin. Real trade costs.
 // Time split by coin creation: first 50% discover, next 25% validate, last 25% FINAL EXAM (never used to choose). Null = shuffled outcomes.
 const fs=require('fs'),path=require('path'),cp=require('child_process');
-const REC=path.join(__dirname,'..','pump3','rec'),ACC=require('../pump3/consistency.js')();
+const REC=process.env.REC||path.join(__dirname,'..','pump3','rec'),ACC=require('../pump3/consistency.js')();
 const FEE=0.0125,TXC=2*(0.000005+0.0001+0.0001),SIZE=10/73,TOTAL=1e15;
 const C=new Map(),glob=[];// glob: per-minute trade counts
-for(const f of fs.readdirSync(REC).filter(f=>f.endsWith('.gz')).sort()){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:4e9}).toString();
+for(const f of fs.readdirSync(REC).filter(f=>f.endsWith('.gz')&&(!process.env.FROM||f>=process.env.FROM)&&(!process.env.TO||f<process.env.TO)).sort()){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:4e9}).toString();
   for(const l of out.split('\n')){if(!l)continue;let a;try{a=JSON.parse(l)}catch(e){continue}const [ts,slot,ev]=a;
     for(const e of ev){if(e.k=='c'){if(!C.has(e.mint))C.set(e.mint,{dev:e.user,ts0:ts,slot0:slot,E:[],done:null});continue}
       if(e.k=='done'){const c=C.get(e.mint);if(c&&!c.done)c.done=ts;continue}
@@ -52,4 +52,4 @@ for(const [sn,sf] of Object.entries(SNAPS)){const rows=[];const dh=new Map();
   L.push(`  >>> FINAL EXAM: ${pos}/${exam.length} chosen rules positive | avg ${exam.length?(mean(exam.map(r=>mean(r.T)))*100).toFixed(1):'-'}% per coin`);
   for(const r of exam.sort((a,b)=>mean(b.T)-mean(a.T)).slice(0,5))L.push(`  BUY if ${r.idx.map(k=>CN[k]).join(' + ')} | ${EXN[r.m]}\n      discover ${(mean(r.D)*100).toFixed(1)}% (${r.D.length} coins, t${r.td.toFixed(1)}) | validate ${(mean(r.V)*100).toFixed(1)}% (${r.V.length}) | EXAM ${(mean(r.T)*100).toFixed(1)}% (${r.T.length} coins, win ${Math.round(r.T.filter(x=>x>0).length/r.T.length*100)}%) | $1000 over these exam coins -> $${(1000*(1+mean(r.T))).toFixed(0)}`)}
 L.push('','Read: trust only if real >> shuffled AND most chosen rules stay positive in the FINAL EXAM with enough coins. Few hours of data = small exam = no verdict.');
-fs.writeFileSync(path.join(__dirname,'pumpminer.txt'),L.join('\n'));console.log(L.join('\n'));
+fs.writeFileSync(path.join(__dirname,'pumpminer'+(process.env.TAG||'')+'.txt'),L.join('\n'));console.log(L.join('\n'));

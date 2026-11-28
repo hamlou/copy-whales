@@ -2,12 +2,12 @@
 // Each run: (1) forward-test library rules on coins created AFTER each rule was found, (2) evolve new rules seeded from the library,
 // (3) admit a rule only if it beats the best rule evolved on SHUFFLED outcomes and holds on an internal holdout. Unit = coin. Real costs.
 const fs=require('fs'),path=require('path'),cp=require('child_process');
-const REC=path.join(__dirname,'..','pump3','rec'),LIB=path.join(__dirname,'evo_library.json'),OUT=path.join(__dirname,'pumpevo.txt');
+const REC=process.env.REC||path.join(__dirname,'..','pump3','rec'),TAG=process.env.TAG||'',LIB=path.join(__dirname,'evo_library'+TAG+'.json'),OUT=path.join(__dirname,'pumpevo'+TAG+'.txt');const __files=d=>fs.readdirSync(d).filter(f=>f.endsWith('.gz')&&(!process.env.FROM||f>=process.env.FROM)&&(!process.env.TO||f<process.env.TO)).sort();
 const ACC=require('../pump3/consistency.js')(),FEE=0.0125,TXC=2*(0.000005+0.0001+0.0001),SIZE=10/73,TOTAL=1e15,NOW=Date.now();
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 // ---------- load clean data ----------
 const C=new Map(),glob={};
-for(const f of fs.readdirSync(REC).filter(f=>f.endsWith('.gz')).sort()){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:6e9}).toString();
+for(const f of __files(REC)){const out=cp.execSync(`zcat ${path.join(REC,f)} 2>/dev/null || true`,{maxBuffer:6e9}).toString();
   for(const l of out.split('\n')){if(!l)continue;let a;try{a=JSON.parse(l)}catch(e){continue}const [ts,slot,ev]=a;
     for(const e of ev){if(e.k=='c'){if(!C.has(e.mint))C.set(e.mint,{mint:e.mint,dev:e.user,ts0:ts,slot0:slot,E:[]});continue}
       if(e.k!='t'||Math.abs(e.vSol-e.realSol-30e9)>1e8||!ACC(e,ts))continue;const m=Math.floor(ts/6e4);glob[m]=(glob[m]||0)+1;const c=C.get(e.mint);if(c)c.E.push([ts,slot,e.buy,e.sol,e.tk,e.user,e.vSol,e.vTok,e.realSol])}}}
