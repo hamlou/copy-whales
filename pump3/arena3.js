@@ -148,11 +148,12 @@ function parse(logs){const ev=[],st=[];for(const l of logs){if(l.startsWith('Pro
     else if(d==CE){let o=8;const str=()=>{const n=b.readUInt32LE(o);const s=b.subarray(o+4,o+4+n).toString('utf8');o+=4+n;return s};const name=str(),sym=str();str();
       ev.push({k:'c',name,sym,mint:b.subarray(o,o+32).toString('hex'),user:b.subarray(o+64,o+96).toString('hex')})}
     else if(d==CPE)ev.push({k:'done',mint:b.subarray(40,72).toString('hex')})}catch(e){}}return ev}
-const live=new Set();let blindSince=null;
+const live=new Set();let blindSince=null,LASTMSG=Date.now();
+setInterval(()=>{if(Date.now()-LASTMSG>12e4){log(`WATCHDOG: no feed data for ${Math.round((Date.now()-LASTMSG)/1e3)}s -> save + restart`);try{save()}catch(e){}process.exit(1)}},15e3);
 function connect(i){const ws=new WebSocket(RPCS[i]);let alive=now();
   ws.onopen=()=>{ws.send(JSON.stringify({jsonrpc:'2.0',id:1,method:'logsSubscribe',params:[{mentions:[PROG]},{commitment:'processed'}]}));ws.send(JSON.stringify({jsonrpc:'2.0',id:2,method:'slotSubscribe'}));
     live.add(i);if(blindSince){stats.blindMs+=now()-blindSince;log(`feed back after ${((now()-blindSince)/1e3).toFixed(1)}s blind`);blindSince=null}};
-  ws.onmessage=m=>{alive=now();const j=JSON.parse(m.data);if(j.method=='slotNotification'){const s=j.params.result.slot;if(s>tip){tip=s;processQueue()}return}
+  ws.onmessage=m=>{alive=now();LASTMSG=now();const j=JSON.parse(m.data);if(j.method=='slotNotification'){const s=j.params.result.slot;if(s>tip){tip=s;processQueue()}return}
     const v=j.params?.result?.value;if(!v||v.err)return;if(seen.has(v.signature)){stats.dup++;return}seen.set(v.signature,now());stats.tx++;
     const slot=j.params.result.context.slot;if(slot>tip)tip=slot;const ev=parse(v.logs).filter(e=>{if(e.k!=='t')return true;const ok=CONS(e,now());if(!ok)stats.inconsistent=(stats.inconsistent||0)+1;return ok});if(ev.length){rec([now(),slot,ev]);onTx(slot,ev)}};
   const hb=setInterval(()=>{if(now()-alive>15e3)ws.close()},5e3);

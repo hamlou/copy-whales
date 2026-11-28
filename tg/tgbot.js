@@ -39,10 +39,11 @@ async function onUpdate(u){const msg=u.message,cb=u.callback_query,chat=(msg||cb
   if(k.startsWith('rsy:')){const n=k.slice(4);if(!/^mb[\w-]+$/.test(n))return;try{cp.execSync('pm2 restart '+n)}catch(e){}return call('sendMessage',{chat_id:chat,text:`🔄 restarted ${n}`,reply_markup:back})}
   await sendPre(chat,view(k),back)}
 // alerts: hourly summary + process down + feed blind + trusted strategies
-let lastHour=-1,lastTrusted='',downSeen={};
+let feedAlerted=false,lastHour=-1,lastTrusted='',downSeen={};
 async function alerts(){if(!OWNER||!ALERTS)return;const h=new Date().getUTCHours();
   for(const x of pm2().filter(x=>x.name.startsWith('mb')&&x.name!=='mb-pump100')){const down=x.pm2_env.status!=='online';if(down&&!downSeen[x.name])await call('sendMessage',{chat_id:OWNER,text:`🔴 ${x.name} is DOWN`});downSeen[x.name]=down}
   const j=rd('pump3/judge.txt')+'\n'+rd('postgrad/judge.txt'),tr=j.split('\n').filter(l=>/YES|TRUSTED$/.test(l.trim())).join('\n');if(tr&&tr!==lastTrusted){lastTrusted=tr;await sendPre(OWNER,'⭐ TRUSTED strategy appeared (paper):\n'+tr)}
+  {const fl=rd('pump3/arena.txt',1);const dead=fl.includes('feeds live 0/')||(Date.now()-(fs.statSync(path.join(ROOT,'pump3/arena.txt')).mtimeMs||0))>3e5;if(dead&&!feedAlerted){feedAlerted=true;await call('sendMessage',{chat_id:OWNER,text:'⚠️ pump.fun feed is DOWN (no live data). Watchdog should restart it within 2 min.'})}if(!dead)feedAlerted=false}
   if(h!==lastHour&&new Date().getUTCMinutes()>=2){lastHour=h;const a=rd('pump3/arena.txt',5).split('\n'),pg=rd('postgrad/pg_arena.txt',2).split('\n');
     await sendPre(OWNER,`⏰ hourly\n${a[0]}\n${a[4]||''}\n${pg[1]||''}\n\n`+(rd('pump3/judge.txt').split('\n').slice(3,10).join('\n')))}}
 (async()=>{let off=0;setInterval(alerts,6e4);while(true){const r=await call('getUpdates',{offset:off,timeout:50});for(const u of r.result||[]){off=u.update_id+1;try{await onUpdate(u)}catch(e){fs.appendFileSync(path.join(D,'err.log'),e.stack+'\n')}}if(!r.ok)await new Promise(z=>setTimeout(z,5000))}})();
