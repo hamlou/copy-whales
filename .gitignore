@@ -20,5 +20,13 @@ data15/
 *.tgz
 *.tmp
 node_modules/
+__pycache__/
+**/__pycache__/
+.venv/
+scoreboard/
+ext/pumpdata_20261015/
+ext/MemeTrans/
+**/rec_ext*/
+**/rec_pd*/
 live-*/state.json
 live2-*/
